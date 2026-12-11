@@ -19,6 +19,7 @@ country:de,us,fr; public:true; diff:2.1-4.5; playercount:1-5; user:peppy; limit:
 filter = {
     "country": ["de", "us", "fr"],
     "public": True,
+    "full": False,
     "diff": [2.1, 4.5],
     "playercount": [1, 5],
     "user": ["user1", "user2"],
@@ -44,6 +45,9 @@ async def filter_latest_lobbies(request: Request):
         elif key == "public":
             if isinstance(value, bool):
                 validated_filter["public"] = value
+        elif key == "full":
+            if isinstance(value, bool):
+                validated_filter["full"] = value
         elif key == "diff":
             if isinstance(value, list) and len(value) == 2 and all(isinstance(v, (int, float, str)) for v in value):
                 validated_filter["diff"] = [float(v) for v in value]
@@ -73,6 +77,20 @@ async def filter_latest_lobbies(request: Request):
                 if lobby.get("has_password") == value:
                     match = False
                     break
+            elif key == "full":
+                max_participants = lobby.get("max_participants")
+                
+                if max_participants is None: # no limit
+                    if value:
+                        match = False
+                        break
+                    
+                else:
+                    is_full = max_participants == lobby.get("participant_count", 0)
+                    if is_full != value:
+                        match = False
+                        break
+                
             elif key == "diff":
                 if not (value[0] <= lobby["difficulty_range"]["max"] and value[1] >= lobby["difficulty_range"]["min"]):
                     match = False
